@@ -8,7 +8,9 @@ Fase 0 (arquitectura). **No hay aplicaciones ejecutables.**
 
 | Pieza | Estado |
 |---|---|
-| `docs/architecture.md`, `docs/adr/0001–0008` | Escritos, estado `proposed`: falta que el dueño los acepte |
+| `docs/architecture.md`, `docs/adr/0001–0013`, `docs/privacy.md` | 0001–0005 `accepted`; 0006–0013 `proposed` |
+| `wiki/referentes/` | Revisión de NanoClaw y OpenClaw |
+| `wiki/gateway/` | Referencia del wwebJs real, checklist y solución de errores (documento vivo) |
 | `packages/contracts` | Borrador de `ChannelEvent`, `SendCommand` y schema de playbook (Zod), sin compilar |
 | `packages/plugin-sdk` | Borrador de la API de plugins, sin compilar |
 | `packages/db/prisma/schema.prisma` | Borrador, sin migraciones |
@@ -16,15 +18,19 @@ Fase 0 (arquitectura). **No hay aplicaciones ejecutables.**
 | `apps/*`, `plugins/*`, `packages/agent` | Solo README con el diseño |
 | `docker-compose.yml` | Borrador; las imágenes no existen |
 | `.github/`, skills, wiki, hooks | Listos; CI sin probar en GitHub |
-| git | `git init` en `main`, **sin commits** |
+| git | `main` con 2 commits; los cambios de hoy están sin commitear |
 
-## Decisiones abiertas (del dueño)
+## Decisiones
 
-1. Aceptar o cambiar los ADR (en especial TypeScript 0001, Postgres 0003 y licencia 0008).
-2. Modelo por rol (`router`, `observer`, `agent`): hoy todos `claude-opus-5-5` por defecto; usar uno más barato
-   para router/observers es decisión de costo del dueño.
-3. Número para el bot: confirmar que el número de Twilio acepta el código de verificación de WhatsApp.
-4. Nombre del repo en GitHub y del paquete npm (`sotto` puede estar tomado).
+**Cerradas (2026-12-11):** ADR 0001–0005 aceptados (0002 = gateways enchufables y simultáneos; 0005 = sin proveedor
+de LLM fijo: `openai-compatible` para Ollama/MiniMax/etc. y `anthropic`). Nombre: se queda Sotto. El número del bot
+llegará después y se lee de `BOT_PHONE_NUMBER`.
+
+**Abiertas (del dueño):** ADR 0012 (modelo de confianza) y 0013 (salud del gateway y limitador), y decidir si el primer gateway
+es whatsapp-web.js o Baileys (ver `wiki/referentes/nanoclaw-vs-openclaw.md`). Además: ADR 0006 (aislamiento), 0007 (plugins/playbooks), 0008 (licencia) y los nuevos 0009 (memoria con
+procedencia y olvido), 0010 (turnos y cola), 0011 (roles de modelo, failover, auditoría): falta su OK. Ya están en el contrato
+y el esquema como borrador (ver `wiki/setup-inicial/bitacora/2026-12-11-ideas-openclaw.md`).
+Número del bot: confirmar que acepta el código de verificación. Nombre del repo/paquete npm (`sotto` puede estar tomado).
 
 ## Siguiente paso
 
@@ -37,4 +43,4 @@ Fase 0 (arquitectura). **No hay aplicaciones ejecutables.**
 ## Pendientes del dueño
 
 - Crear el repositorio en GitHub y autorizar el primer commit/push.
-- Compartir el `src/` del contenedor `wwebJs` actual de `grid` para reutilizar el normalizador y el Dockerfile.
+- Entregar el número del bot (con su cuenta de WhatsApp) para vincularlo. El `wwebJs` del servidor del dueño ya se leyó; ver `wiki/gateway/`.

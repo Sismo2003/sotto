@@ -9,15 +9,30 @@ export const MediaRef = z.object({
   filename: z.string().optional(),
 });
 
+/** What a gateway can do. The core adapts to it instead of assuming WhatsApp. Sent by the gateway on start. */
+export const ChannelCapabilities = z.object({
+  groups: z.boolean().default(true),
+  media: z.array(z.enum(["image", "video", "audio", "document"])).default([]),
+  mentions: z.boolean().default(false),
+  reactions: z.boolean().default(false),
+  typingIndicator: z.boolean().default(false),
+  edits: z.boolean().default(false),
+  maxTextLength: z.number().int().positive().default(4_000),
+});
+export type ChannelCapabilities = z.infer<typeof ChannelCapabilities>;
+
+/** Channel id: "whatsapp", "telegram", ... Any string a gateway declares; gateways of different channels coexist. */
+export const ChannelId = z.string().regex(/^[a-z0-9-]+$/);
+
 export const ChannelEvent = z.object({
   v: z.literal(1),
   type: z.enum(["message", "message_edited", "message_revoked", "reaction", "participants_changed", "bot_added", "bot_removed", "account_status"]),
   accountId: z.string(),
-  channel: z.literal("whatsapp"),
-  spaceRef: z.string(), // …@g.us or …@c.us
+  channel: ChannelId,
+  spaceRef: z.string(), // opaque chat id in that channel (WhatsApp: …@g.us / …@c.us). Unique per (accountId, spaceRef).
   spaceKind: z.enum(["group", "direct"]),
   spaceTitle: z.string().optional(),
-  sender: z.object({ ref: z.string(), name: z.string() }).optional(),
+  sender: z.object({ ref: z.string(), name: z.string(), phone: z.string().optional(), isBot: z.boolean().default(false) }).optional(),
   messageRef: z.string().optional(),
   timestamp: z.string().datetime(),
   kind: z.enum(["text", "image", "video", "audio", "document", "location", "reaction", "system"]).optional(),
@@ -28,8 +43,12 @@ export const ChannelEvent = z.object({
   quotedFromBot: z.boolean().default(false),
   mentions: z.array(z.string()).default([]),
   mentionsBot: z.boolean().default(false),
-  accountStatus: z.enum(["pairing", "connected", "disconnected"]).optional(),
+  /** Account state machine (ADR 0013). `logged_out` and `restricted` need a human. */
+  accountStatus: z.enum(["pairing", "connected", "reconnecting", "logged_out", "restricted", "paused", "disconnected"]).optional(),
+  statusReason: z.string().optional(), // normalised reason code, e.g. "logged_out", "forbidden", "client_stale", "reconnect_storm"
   qr: z.string().optional(), // only with type=account_status while pairing
+  pairingCode: z.string().optional(), // alternative to the QR (WhatsApp: link by phone number)
+  capabilities: ChannelCapabilities.optional(), // sent with account_status
 });
 export type ChannelEvent = z.infer<typeof ChannelEvent>;
 
@@ -45,3 +64,14 @@ export const SendCommand = z.object({
   reaction: z.string().optional(),
 });
 export type SendCommand = z.infer<typeof SendCommand>;
+
+/** What a gateway answers to a SendCommand. Only a provider message id counts as sent (ADR 0013). */
+export const SendResult = z.object({
+  v: z.literal(1),
+  commandId: z.string(),
+  status: z.enum(["sent", "queued", "failed"]),
+  messageRef: z.string().optional(), // provider message id, present when status = sent
+  retryable: z.boolean().default(false),
+  reason: z.string().optional(), // e.g. "rate_limited", "no_connection", "never_message_first", "restricted"
+});
+export type SendResult = z.infer<typeof SendResult>;

@@ -9,6 +9,9 @@ Speaks WhatsApp through `whatsapp-web.js`. **The only code that imports it** (AD
 - Pairing: QR and status are sent as `account_status` events; the admin shows them.
 - Knows nothing about Spaces, playbooks or AI.
 
+Reads `BOT_PHONE_NUMBER` (digits only) from the environment to request a pairing code and to recognise its own id.
+Operational notes and known failures: `wiki/gateway/` (Spanish).
+
 Based on the maintainer's existing wwebjs container (Chromium from the distro, `PUPPETEER_EXECUTABLE_PATH`).
 
 Planned layout:

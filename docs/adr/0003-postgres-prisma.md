@@ -1,6 +1,6 @@
 # 0003 — Postgres + pgvector + Prisma
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 
 ## Context
@@ -8,7 +8,7 @@ We need relational data (spaces, participants, runs), flexible JSON (playbook ov
 notes), and semantic search over notes and asset descriptions — all scoped by Space.
 
 ## Decision
-Postgres 17 with the `pgvector` extension. Prisma for schema and migrations (maintainer's usual tool);
+Postgres 17 with the `pgvector` extension. Prisma for schema and migrations, always (all schema changes go through Prisma migrations);
 vector columns and similarity queries through `$queryRaw` in a small repository layer.
 
 ## Consequences

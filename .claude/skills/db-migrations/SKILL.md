@@ -18,5 +18,8 @@ Schema: `packages/db/prisma/schema.prisma` (hoy es **borrador**, sin migraciones
   empiece por `spaceId` (ADR 0006). Si no, explica por qué en el PR.
 - Estado de plugins: modelos con prefijo del plugin (`TripDay`, `ContentItem`), también con `spaceId`.
 - Columnas vector: `Unsupported("vector")`, consultas en el repositorio con `$queryRaw` + test.
+- `Note.search` es `tsvector` (`Unsupported`): el índice GIN y el trigger/columna generada que lo rellena van a mano en el SQL
+  de la migración (Prisma no los genera). La recuperación híbrida (texto + vector) vive en el repositorio, con test.
+- `AuditEvent` es solo metadatos: no añadas columnas con contenido de mensajes, prompts ni argumentos (ADR 0011).
 - Compatibles hacia atrás: el rollback de imagen no revierte el schema.
 - No asumas que una migración ya corrió en un entorno hasta confirmarlo.

@@ -23,6 +23,14 @@ ADR 0002. El gateway es la **única** pieza que importa `whatsapp-web.js`.
 - HMAC (`GATEWAY_HMAC_SECRET`) en ambos sentidos, con timestamp. Puerto solo en la red interna.
 - `/send` idempotente por `commandId` (guarda los últimos N en memoria/Redis).
 
+## Salud, vinculación y limitador (ADR 0013)
+
+- Estados de cuenta explícitos (`CONNECTED`, `RECONNECTING`, `LOGGED_OUT`, `RESTRICTED`, `PAUSED`…). Reconecta con backoff
+  salvo logout/apagado; **nunca** re-vincules solo (máx. 2 intentos/24 h). Logout → respaldo de la sesión y avisa a una persona.
+- Un solo proceso por carpeta de sesión (candado); credenciales atómicas; no abras una segunda conexión mientras otra cierra.
+- Versión del cliente fijada y registrada. `SendCommand` responde `SendResult` (solo un id del proveedor cuenta como enviado).
+- Limitador de salida (`GATEWAY_*`), nunca escribir primero, solo número dedicado. Referencias: `wiki/referentes/`.
+
 ## Para no quemar el número
 
 - Responder solo cuando toca (lo decide el core, pero el gateway limita: N mensajes/min por chat y global).
@@ -31,6 +39,9 @@ ADR 0002. El gateway es la **única** pieza que importa `whatsapp-web.js`.
 - El teléfono principal del número debe conectarse al menos cada ~14 días o los dispositivos vinculados caen.
 
 ## Otro canal
+
+Varios gateways conviven (ADR 0002): el core enruta por `Account.gatewayUrl` y lee `ChannelCapabilities`.
+Antes de operar el gateway de WhatsApp lee `wiki/gateway/` (referencia del wwebJs de producción y solución de errores).
 
 Un gateway nuevo (Baileys, Cloud API, Telegram) emite el mismo contrato. Si necesita un campo nuevo, primero
 el contrato, luego el gateway, luego el core.

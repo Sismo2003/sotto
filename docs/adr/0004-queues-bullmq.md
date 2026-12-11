@@ -1,6 +1,6 @@
 # 0004 — Redis + BullMQ for turns, jobs and schedules
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 
 ## Context

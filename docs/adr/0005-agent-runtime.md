@@ -1,27 +1,42 @@
-# 0005 — Self-hosted agent loop on the Messages API, behind a provider interface
+# 0005 — Self-hosted agent loop, provider-agnostic (cloud or local models)
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 
 ## Context
-Each run needs tools that live in our infrastructure (WhatsApp send, local media, per-Space DB), per-Space
-budgets, full run logs in our admin, and must run for self-hosters with their own API key.
+Each run needs tools that live in our infrastructure (channel send, local media, per-Space DB), per-Space
+budgets and full run logs in our admin. Self-hosters must be able to use **the provider that suits them**:
+a hosted API (MiniMax, Anthropic, OpenRouter, ...) or a **local model** (Ollama, vLLM, LM Studio).
+The maintainer plans to start with MiniMax or open models.
 
 ## Decision
-`packages/agent` runs the tool loop itself on Anthropic's Messages API using the official
-`@anthropic-ai/sdk` (the reference provider). A `ModelProvider` interface keeps the door open for other
-providers contributed later. Defaults: `claude-opus-5-5`, adaptive thinking, effort and token budget
-configurable per role (`router`, `observer`, `agent`) and per playbook. Prompt caching with stable-first
-context. Refusal handling with server-side fallbacks. Web search through the provider's server tool.
+`packages/agent` runs the tool loop itself behind a `ModelProvider` interface, with no vendor assumed:
+
+- Adapters: **`openai-compatible`** (any `/v1/chat/completions` endpoint with tool calling: Ollama, vLLM,
+  LM Studio, llama.cpp server, OpenRouter, and hosted providers that expose that API such as MiniMax —
+  verify each provider's compatibility when implementing) and **`anthropic`** (native Messages API).
+  More adapters can be contributed.
+- Configuration, not code: `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, optional
+  `LLM_MODEL_LIGHT` (router/observers). A playbook says `model: default` or `<provider>:<model>` per role
+  (`router`, `observer`, `agent`); the admin can override. Switching provider never requires a code change.
+- **Capabilities per model** (`tools`, `vision`, `structuredOutput`, `contextWindow`) are declared in config
+  because small/local models differ a lot. If a model has no native tool calling, the runtime falls back to
+  a constrained JSON tool protocol validated with Zod; the router and observers are written to work with
+  small models (short prompts, structured output).
+- Cost: provider price table is optional; local models cost `0`. Budgets are enforced in **tokens** and,
+  when prices are known, in USD.
+- Prompt caching is used when the provider supports it; the stable-first context order is kept regardless.
+- Web search is a tool (provider server tool when available, otherwise a plugin); its results are data.
 
 ## Consequences
-- Full control of tool permissions, budgets, logging and Space scoping.
-- We own the loop's edge cases (retries, truncation, tool errors) and must test them.
-- Running every observer turn on the top model costs more; model per role is a config decision for each
-  deployment.
+- Full control of permissions, budgets, logging and Space scoping, whatever the model.
+- We own the loop's edge cases (retries, truncation, malformed tool calls from weaker models) and must test
+  them against at least one local model in CI-optional tests.
+- Quality varies by model; docs must say which roles tolerate small models (router/observer) and which need
+  a strong one (agent, social-studio captions).
+- No default vendor in code: a fresh install must be configured before the bot can think.
 
 ## Alternatives considered
-- Anthropic Managed Agents (hosted loop + sandbox) — less code to own, but beta, adds session runtime
-  billing, and our tools are local to the deployment (WhatsApp session, files, DB) so most work would come
-  back to us as custom tools anyway. Worth revisiting for heavy jobs (e.g. research).
-- Generic multi-provider frameworks — extra abstraction and dependency weight for the first provider.
+- Anthropic-only (previous draft) — simplest, but locks users to one paid vendor.
+- Anthropic Managed Agents — hosted loop; our tools are local to the deployment, so most work returns to us.
+- A heavy multi-provider framework — extra abstraction; two adapters cover the real cases.

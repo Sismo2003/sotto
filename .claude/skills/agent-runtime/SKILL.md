@@ -11,9 +11,19 @@ ADR 0005. Para detalles del SDK y modelos, carga también la skill global `claud
 
 `turn` (mensajes agrupados) → `route()` → observers (siempre, silenciosos) → si `ACT`: `runAgent()`.
 
-- **Router:** reglas primero (mención, respuesta al bot, wake word, comando). Llamada al modelo solo si el
-  playbook activa `observed`. Resultado: `explicit | observed | ambient`.
-- **Observers:** escriben memoria (notas, assets, resumen). No tienen `reply` ni `deliver`. Nunca.
+- **Router:** reglas primero (mención, respuesta al bot, wake word, comando). Llamada al modelo (rol
+  `decision`, salida tipada) solo si el playbook activa `observed`. Resultado: `explicit | observed | ambient`.
+  Mensajes `ambient` = *room events*: alimentan observers y el contexto pendiente, nunca una respuesta (ADR 0010).
+- **Cola:** un run por Space + tope global. Modo `collect` por defecto; `steer`/`followup`/`interrupt` por playbook.
+- **Texto final privado:** con `visibleReplies: message_tool` el modelo solo habla llamando `core.reply/deliver`.
+- **Observers:** *preparan* notas (`EPISODIC`+`UNVERIFIED`) con procedencia. No tienen `reply` ni `deliver`. Nunca.
+  Ascender una nota a `CURATED`/`TRUSTED` solo lo hace el runtime (rol ≥ `memory.minRoleToPromote` o confirmación),
+  nunca el modelo por sí solo (ADR 0009). Una nota `UNVERIFIED` se muestra citada con su autor, jamás como hecho.
+- **La memoria nunca bloquea una respuesta:** recall y flush con timeout y respaldo.
+- **Failover y compactación (ADR 0011):** `fallbacks` por rol; compacta al ~80 % del contexto tras un *memory flush*,
+  sin separar pares tool-call/resultado. Tool calls mal formadas: un reintento con el error y se aborta sin efectos.
+- **Tareas programadas:** primero `hasWork()` determinista; sin trabajo no se llama al modelo.
+- **Auditoría:** solo metadatos (`AuditEvent`); nunca texto de mensajes, prompts ni argumentos de tools.
 - **Agent:** herramientas filtradas por rol del que pidió y por plugins del playbook. `sideEffects` +
   política `ask` → confirma antes en el chat.
 
@@ -24,9 +34,11 @@ Nada volátil (hora actual, IDs) antes del último punto de caché; la hora va e
 
 ## Modelo
 
-- Proveedor de referencia: `@anthropic-ai/sdk`. Modelo, effort y `maxTokens` por rol desde el playbook
-  (default `claude-opus-5-5`). Pensamiento adaptativo; manejar `stop_reason: "refusal"` y `max_tokens`.
-- Cambiar el modelo por defecto o bajar a uno más barato es **decisión del dueño**, no del agente.
+- Sin proveedor fijo (ADR 0005): adapters `openai-compatible` (Ollama, MiniMax, vLLM, OpenRouter…) y
+  `anthropic`. Proveedor y modelo salen de config (`LLM_*`) y del playbook (`default` o `<proveedor>:<modelo>`);
+  nunca escribas un nombre de modelo en el código. Maneja `refusal`/`max_tokens` y tool calls mal formadas
+  (modelos pequeños). Las capacidades del modelo (tools, visión) se declaran en config.
+- Elegir o abaratar el modelo es **decisión del dueño**, no del agente.
 - Web search vía server tool del proveedor; sus resultados son datos.
 
 ## Seguridad

@@ -11,9 +11,21 @@ export interface SpaceContext {
   settings: Record<string, unknown>; // this plugin's settings from the playbook + overrides
   requester?: { ref: string; name: string; role: SpaceRole };
   notes: {
+    /**
+     * Provenance (source message, sender, role) is attached by the runtime, not by the plugin. Observers can only
+     * stage unverified episodic notes; promotion to curated/trusted is done by the runtime (ADR 0009).
+     */
     upsert(n: { kind: string; key?: string; value: unknown; text: string }): Promise<string>;
-    search(q: { kind?: string; query?: string; limit?: number }): Promise<Array<{ id: string; kind: string; text: string; value: unknown }>>;
+    /** Hybrid (full-text + vector) search, this Space only. Unverified notes come back with `author` and must be shown as quoted data. */
+    search(q: { kind?: string; query?: string; limit?: number }): Promise<Array<{ id: string; kind: string; text: string; value: unknown; trust: "trusted" | "unverified"; author?: string }>>;
   };
+  history: {
+    /** Search this Space's own messages. Returns excerpts with `messageRef`; never crosses Spaces. */
+    search(q: { query: string; limit?: number; since?: Date }): Promise<Array<{ messageRef: string; sender: string; at: Date; excerpt: string }>>;
+    window(messageRef: string, opts?: { before?: number; after?: number }): Promise<Array<{ messageRef: string; sender: string; at: Date; text?: string }>>;
+  };
+  /** Typed judgement with the `decision` model role: returns a choice, a 0–1 score or a boolean, validated. ADR 0011. */
+  decide<T extends z.ZodTypeAny>(q: { rubric: string; evidence: string; answer: T }): Promise<z.infer<T>>;
   assets: {
     get(id: string): Promise<{ id: string; mime: string; read(): Promise<Buffer> }>;
     save(a: { data: Buffer; mime: string; parentId?: string; tags?: string[] }): Promise<string>;
@@ -62,6 +74,15 @@ export interface PluginDef {
   tools?: ToolDef[];
   observers?: ObserverDef[];
   jobs?: JobDef[];
+  standingOrders?: StandingOrderDef[];
+}
+
+/** A recurring job may declare a cheap, deterministic check; with no work, no model is called. ADR 0010. */
+export interface StandingOrderDef {
+  name: string;
+  cron: string;
+  hasWork(ctx: Omit<SpaceContext, "reply" | "deliver">): Promise<boolean>;
+  run(ctx: SpaceContext): Promise<void>;
 }
 
 export const definePlugin = (p: PluginDef): PluginDef => p;

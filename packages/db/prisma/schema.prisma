@@ -36,10 +36,19 @@ enum AdminRole {
 /// One logged-in identity on a channel = one gateway container.
 model Account {
   id         String        @id @default(cuid())
-  channel    String // "whatsapp"
+  defaultPlaybookId String? // playbook suggested for new Spaces of this account
+  channel    String // "whatsapp", "telegram", ... (any registered gateway)
   label      String
+  gatewayUrl String? // where the core sends SendCommands for this account (internal network)
+  capabilities Json  @default("{}") // ChannelCapabilities, reported by the gateway
   selfRef    String?       @unique // the bot's own id on the channel (e.g. 521XXXXXXXXXX@c.us)
   status     AccountStatus @default(PAIRING)
+  statusReason String? // normalised code from the gateway: logged_out, forbidden, client_stale, reconnect_storm…
+  statusSince  DateTime?
+  linkedAt     DateTime?
+  relinkCount24h Int @default(0) // relink attempts in the last 24 h; capped to avoid WhatsApp's linking cooldown
+  clientVersion String? // gateway client library/version, to spot version drift
+  dailySendCap Int? // outbound governor override; null = gateway default
   lastSeenAt DateTime?
   createdAt  DateTime      @default(now())
   spaces     Space[]
@@ -48,8 +57,11 @@ model Account {
 enum AccountStatus {
   PAIRING
   CONNECTED
+  RECONNECTING
+  LOGGED_OUT // needs a human to relink (ADR 0013)
+  RESTRICTED // suspected restriction/ban: sending stopped until an operator clears it
+  PAUSED // operator or the outbound governor stopped sending
   DISCONNECTED
-  BANNED
 }
 
 // ───────────────────────────── Spaces ─────────────────────────────
@@ -59,6 +71,8 @@ model Space {
   id             String      @id @default(cuid())
   accountId      String
   account        Account     @relation(fields: [accountId], references: [id])
+  compactions    Int         @default(0) // times the context was compacted (ADR 0011)
+  lastCompactedAt DateTime?
   externalRef    String // group id on the channel (…@g.us)
   kind           SpaceKind
   title          String
@@ -83,6 +97,7 @@ model Space {
   runs         Run[]
   jobs         Job[]
   deliveries   Delivery[]    @relation("DeliverySource")
+  tombstones   ForgetTombstone[]
 
   @@unique([accountId, externalRef])
 }
@@ -103,7 +118,9 @@ model Participant {
   id          String    @id @default(cuid())
   spaceId     String
   space       Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  externalRef String // …@c.us
+  externalRef String // channel id of the person; may be a privacy id (WhatsApp @lid), never assume it is a phone
+  phone       String? // resolved real number when the channel can tell us
+  isBot       Boolean   @default(false) // other bots: subject to loop protection (ADR 0010)
   displayName String
   role        SpaceRole @default(MEMBER)
   createdAt   DateTime  @default(now())
@@ -127,6 +144,7 @@ model Message {
   senderRef   String
   senderName  String
   fromBot     Boolean     @default(false)
+  trigger     MessageTrigger @default(AMBIENT) // how the router classified it (ADR 0010)
   kind        MessageKind
   text        String?
   quotedRef   String?
@@ -138,6 +156,12 @@ model Message {
 
   @@unique([spaceId, externalRef])
   @@index([spaceId, sentAt])
+}
+
+enum MessageTrigger {
+  AMBIENT // room event: feeds observers and pending context, never a reply
+  EXPLICIT // mention, reply to the bot, wake word, command, direct message
+  OBSERVED // an observer flagged a task the playbook allows picking up
 }
 
 enum MessageKind {
@@ -162,11 +186,45 @@ model Note {
   text      String // human/LLM-readable form, embedded below
   embedding Unsupported("vector")?
   source    String // "observer:trip-planner.places", "agent", "admin"
-  messageId String?
+  messageId String? // provenance: the message it came from
+  // ── Provenance & trust (ADR 0009). Observers always write EPISODIC + UNVERIFIED. ──
+  tier           NoteTier  @default(EPISODIC)
+  trust          NoteTrust @default(UNVERIFIED)
+  sourceSenderRef String? // who said it
+  sourceRole     SpaceRole? // their role at the time
+  confirmedByRef String? // operator/owner who promoted it, if any
+  supersededById String? // newer trusted note that replaces this one
+  search         Unsupported("tsvector")? // full-text half of hybrid recall; GIN index added in the migration
+  forgottenAt    DateTime?
   createdAt DateTime               @default(now())
   updatedAt DateTime               @updatedAt
 
   @@index([spaceId, kind])
+  @@index([spaceId, tier, trust])
+}
+
+enum NoteTier {
+  EPISODIC // recalled on demand
+  CURATED // always in the prompt, within a budget
+}
+
+enum NoteTrust {
+  UNVERIFIED // rendered only as quoted data attributed to its author
+  TRUSTED
+}
+
+/// Anything the user asked us to forget. Consolidation and backfill must skip matching sources forever. ADR 0009.
+model ForgetTombstone {
+  id         String   @id @default(cuid())
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  sourceKind String // "message" | "sender" | "note-kind" | "range"
+  sourceRef  String
+  reason     String?
+  createdBy  String // participant ref or "admin:<user>"
+  createdAt  DateTime @default(now())
+
+  @@index([spaceId, sourceKind, sourceRef])
 }
 
 model Asset {
@@ -200,8 +258,11 @@ model Run {
   space        Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   turnId       String
   trigger      String // explicit | observed | schedule
+  role         String   @default("agent") // router | observer | decision | agent | compaction (ADR 0011)
   requesterRef String?
   model        String
+  fallbackFrom String? // model that failed first, if we fell back
+  compacted    Boolean  @default(false)
   status       RunStatus @default(RUNNING)
   steps        Json      @default("[]") // tool calls and results (references, not blobs)
   inputTokens  Int       @default(0)
@@ -232,6 +293,7 @@ model Job {
   status     JobStatus @default(QUEUED)
   result     Json?
   runAt      DateTime? // scheduled jobs (reminders, daily brief)
+  cron       String? // recurring standing orders; a deterministic "has work?" check runs before any model call (ADR 0010)
   queueJobId String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -257,6 +319,24 @@ model Delivery {
   content       Json // text + asset ids
   sentAt        DateTime?
   createdAt     DateTime @default(now())
+}
+
+// ───────────────────────────── Audit (ADR 0011) ─────────────────────────────
+
+/// Metadata only. NEVER message text, prompts, tool arguments/results, file names or URLs.
+model AuditEvent {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  spaceId   String? // null only for system-level events (config, accounts)
+  runId     String?
+  actorKind String // "participant" | "admin" | "agent" | "system" | "plugin"
+  actorRef  String?
+  action    String // run.start | tool.call | message.inbound | message.outbound | memory.forget | config.change | model.fallback
+  status    String // ok | error | denied | suppressed
+  code      String? // normalised outcome code, e.g. "loop_suppressed", "budget_exceeded"
+
+  @@index([spaceId, at])
+  @@index([runId])
 }
 
 // ───────────────────────────── Config ─────────────────────────────

@@ -2,7 +2,7 @@
 
 The agent runtime (ADR 0005).
 
-- `ModelProvider` interface; `providers/anthropic.ts` is the reference implementation (`@anthropic-ai/sdk`).
+- `ModelProvider` interface, no vendor assumed: `providers/openai-compatible.ts` (Ollama, MiniMax, vLLM, OpenRouter, ...) and `providers/anthropic.ts`.
 - `buildContext(space, turn)` — stable-first ordering for prompt caching:
   tools → playbook prompt → Space profile + summary → retrieved notes/assets → turn messages.
 - `runAgent()` — tool loop, role-filtered tools, confirmation for `sideEffects`, budget checks, retries,
