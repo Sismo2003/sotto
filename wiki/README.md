@@ -1,0 +1,11 @@
+---
+tipo: indice-maestro
+---
+
+# Sotto — índice
+
+Vault de Obsidian: qué se hizo, decisiones y por qué. Cómo se escribe: skill `bitacora`.
+
+## Temas
+
+- [[setup-inicial]] — arquitectura, estructura del monorepo, reglas, skills y pipeline

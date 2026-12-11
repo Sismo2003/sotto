@@ -1,0 +1,59 @@
+# Sotto — open source. Secrets, WhatsApp sessions and chat data never get committed.
+# Before committing: npm run check:secrets  (also runs as pre-commit and in CI)
+
+# ── Secrets ─────────────────────────────────────────────────────────────────
+**/.env
+**/.env.*
+**/*.env
+!**/.env.example
+!**/.env.template
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.secret
+*.token
+.claude/settings.local.json
+
+# ── WhatsApp sessions = account credentials ─────────────────────────────────
+.wwebjs_auth/
+.wwebjs_cache/
+**/session/
+**/sessions/
+
+# ── Runtime data: chats, media, dumps ───────────────────────────────────────
+data/
+storage/
+private/
+backups/
+dumps/
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+Screenshot*
+Captura*
+
+# ── Dependencies, builds, generated ─────────────────────────────────────────
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.turbo/
+packages/db/generated/
+graphify-out/
+.claude/worktrees/
+*.tsbuildinfo
+
+# ── OS / editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.swp

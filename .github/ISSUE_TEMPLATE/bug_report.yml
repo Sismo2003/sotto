@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste real phone numbers, group ids, chat messages or API keys.** Replace them with fake values."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Add the bot to a group with the trip-planner playbook\n2. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Component
+      options: [gateway (WhatsApp), api, worker / agent, admin, a plugin, deploy / docker, not sure]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Sotto version / commit, whatsapp-web.js version, OS
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)

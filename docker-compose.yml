@@ -1,0 +1,77 @@
+# Single-server install / local development. Production on the maintainer's server: deploy/.
+# DRAFT — the app images do not exist yet.
+name: sotto
+
+x-app: &app
+  restart: unless-stopped
+  env_file: .env
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+  networks: [internal, egress]
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: sotto-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sotto
+      POSTGRES_USER: sotto
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U sotto -d sotto -h 127.0.0.1"], interval: 10s, retries: 5 }
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    container_name: sotto-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redisdata:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "-h", "127.0.0.1", "ping"], interval: 10s, retries: 5 }
+    networks: [internal]
+
+  gateway:
+    <<: *app
+    build: { context: ., dockerfile: apps/gateway/Dockerfile }
+    container_name: sotto-gateway-main
+    environment:
+      CORE_URL: http://api:3000
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+    volumes:
+      - wa-session:/data/session      # WhatsApp credentials: a volume, never the image or git
+      - storage:/data/storage
+    mem_limit: 1g
+    shm_size: 512m
+
+  api:
+    <<: *app
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    container_name: sotto-api
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+    volumes: ["storage:/data/storage"]
+
+  worker:
+    <<: *app
+    build: { context: ., dockerfile: apps/worker/Dockerfile }
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+    volumes: ["storage:/data/storage"]
+    # scale with: docker compose up -d --scale worker=3
+
+  admin:
+    build: { context: ., dockerfile: apps/admin/Dockerfile }
+    container_name: sotto-admin
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:80"]   # nginx: /admin → SPA, /api → api
+    depends_on: [api]
+    networks: [egress]
+
+networks:
+  internal: { internal: true }   # postgres + redis live only here (no internet, no published ports)
+  egress: {}                     # gateway/api/worker need the internet (WhatsApp, LLM, plugins); admin reaches api here
+
+volumes:
+  pgdata:
+  redisdata:
+  wa-session:
+  storage:

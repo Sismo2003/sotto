@@ -1,0 +1,21 @@
+{
+  "name": "sotto",
+  "private": true,
+  "description": "Self-hosted AI assistant that lives in your WhatsApp groups, keeps per-chat context and acts when asked.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "plugins/*"
+  ],
+  "scripts": {
+    "check:secrets": ".claude/skills/git-workflow/check-secrets.sh --all",
+    "check:wiki": ".claude/skills/bitacora/validar-docs.sh",
+    "hooks": "scripts/install-hooks.sh",
+    "rename": "scripts/rename-project.sh"
+  }
+}

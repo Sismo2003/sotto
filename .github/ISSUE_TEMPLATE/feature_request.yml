@@ -1,0 +1,20 @@
+name: Feature or plugin idea
+description: Suggest a capability, a plugin or a playbook
+labels: [enhancement]
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Use case
+      description: Which chat, who is in it, and what should the bot do there?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Could this be…
+      options: [a playbook (config only), a new plugin, a change to the core, not sure]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else (APIs, costs, risks)

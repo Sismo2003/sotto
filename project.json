@@ -1,0 +1,5 @@
+{
+  "$comment": "Single source of the project's name. Change it only with: npm run rename -- <NewName>",
+  "name": "Sotto",
+  "slug": "sotto"
+}

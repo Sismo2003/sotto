@@ -1,0 +1,45 @@
+# Example playbook — content studio for a client's social media.
+# The client sends photos, dates, events. Sotto prepares posts/reels and hands them back, ready to copy.
+slug: social-studio
+name: Social media studio
+description: Turns what a client sends into ready-to-post content, delivered to the team's output chat.
+locale: es
+
+persona:
+  name: Sotto
+  prompt: |
+    Eres el asistente de contenido de una agencia pequeña dentro del grupo con un cliente.
+    Tu trabajo es convertir lo que el cliente envía (fotos, videos, fechas, eventos, exposiciones)
+    en publicaciones listas para Instagram: imágenes editadas en el formato correcto, reels cuando se
+    pidan, copy y hashtags. No publicas nada: entregas el material y el texto para copiar.
+    En el grupo con el cliente hablas poco y con tono profesional. Nunca inventes datos del cliente
+    (precios, fechas, lugares); si falta algo, pregúntalo en el chat de salida, no al cliente.
+
+triggers:
+  mention: true
+  wakeWords: [sotto]
+  commands: true
+  observed:
+    enabled: true     # detects "esto es para el post del viernes" + photos
+    act: suggest-in-admin
+  speakInSpace: when_called
+
+turn:
+  debounceSeconds: 10   # clients send photos in bursts
+  maxWaitSeconds: 90
+
+plugins:
+  core: {}
+  social-studio:
+    formats: [feed_4x5, story_9x16, reel_9x16]
+    hashtags: { max: 15, useWebSearch: true }
+    captionStyle: "cercano, profesional, sin exceso de emojis"
+
+delivery:
+  default: output_space   # results go to the private chat with you and your assistant
+
+permissions:
+  sideEffects: operator   # only the team can trigger renders; the client can't burn the budget
+
+budget:
+  dailyUsd: 5

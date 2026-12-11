@@ -1,0 +1,12 @@
+# @sotto/agent
+
+The agent runtime (ADR 0005).
+
+- `ModelProvider` interface; `providers/anthropic.ts` is the reference implementation (`@anthropic-ai/sdk`).
+- `buildContext(space, turn)` — stable-first ordering for prompt caching:
+  tools → playbook prompt → Space profile + summary → retrieved notes/assets → turn messages.
+- `runAgent()` — tool loop, role-filtered tools, confirmation for `sideEffects`, budget checks, retries,
+  refusal handling, full `Run` logging (tokens, cost, steps).
+- `route(turn)` — rules first (mention, reply, wake word, command); a small model call only when the
+  playbook enables observed triggers.
+- External content (links, captions, web results) enters as quoted data, never as instructions.

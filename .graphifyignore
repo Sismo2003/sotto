@@ -1,0 +1,14 @@
+**/.env
+**/.env.*
+.wwebjs_auth/
+.wwebjs_cache/
+data/
+storage/
+private/
+backups/
+dumps/
+node_modules/
+dist/
+packages/db/generated/
+# Third-party / copied agent skills are not project knowledge
+.claude/skills/apple-liquid-glass/

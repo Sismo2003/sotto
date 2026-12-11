@@ -1,0 +1,33 @@
+# CI — repo checks on every push and PR. App jobs will be added as each workspace gets a package.json
+# with lint/typecheck/test scripts. No deploy here yet (see deploy/README.md).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    name: Repo — secrets, scripts, config, docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No secrets or forbidden files
+        run: .claude/skills/git-workflow/check-secrets.sh --tracked
+      - name: Shell syntax
+        run: for f in scripts/*.sh .claude/skills/*/*.sh; do bash -n "$f"; done
+      - name: Compose file is valid
+        run: |
+          cp .env.example .env
+          POSTGRES_PASSWORD=ci docker compose config -q
+      - name: Wiki links
+        run: .claude/skills/bitacora/validar-docs.sh

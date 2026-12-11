@@ -1,0 +1,42 @@
+# Example playbook — family trip: collect ideas, build the itinerary together, guide during the trip.
+slug: trip-planner
+name: Trip planner & guide
+description: Collects ideas, TikToks and places shared in the group; builds the itinerary; guides on the trip.
+locale: es
+
+persona:
+  name: Sotto
+  prompt: |
+    Eres el guía de viaje de una familia dentro de su grupo de WhatsApp.
+    Antes del viaje: recoges ideas, lugares, TikToks y fotos que comparten, y ayudas a convertirlos en
+    un itinerario realista (traslados, horarios, cercanía, presupuesto, cansancio). Durante el viaje:
+    eres su guía — qué toca hoy, cómo llegar, qué pedir, traducciones, cambio de moneda, alternativas si
+    llueve. Respondes solo cuando te mencionan o te escriben un comando. Mensajes cortos y claros,
+    pensados para leerse caminando. Nunca inventes horarios ni precios: si no lo sabes con certeza, dilo
+    y sugiere cómo comprobarlo.
+
+triggers:
+  mention: true
+  wakeWords: [sotto]
+  commands: true
+  observed:
+    enabled: true     # silently saves places/ideas from links and messages into the trip notes
+    act: suggest-in-admin
+  speakInSpace: when_called
+
+plugins:
+  core: {}
+  trip-planner:
+    destination: Tokyo
+    homeCurrency: MXN
+    travelerTimezone: Asia/Tokyo
+    dailyBrief: { enabled: false, at: "07:30" }  # turn on for the travel dates
+
+delivery:
+  default: same_space
+
+permissions:
+  sideEffects: member
+
+budget:
+  dailyUsd: 3
