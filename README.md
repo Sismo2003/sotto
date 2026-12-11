@@ -1,4 +1,10 @@
-# Sotto
+<p align="center">
+  <img src="brand/logo.svg" width="140" alt="Sotto logo: a chat bubble with two eyes">
+</p>
+
+<h1 align="center">Sotto</h1>
+
+<p align="center"><em>Hears everything. Tells no one.</em></p>
 
 A self-hosted AI assistant that **lives inside your WhatsApp groups**. It follows the conversation, keeps a
 separate memory for every chat, and acts when you ask, instead of answering every message.
