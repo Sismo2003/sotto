@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["**/*.ts", "!**/generated", "!**/dist"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": { "enabled": true }
+}

@@ -1,6 +1,6 @@
 # worker
 
-BullMQ consumers. Stateless; run as many replicas as needed.
+BullMQ consumers. Stateless; run as many replicas as needed. **Built so far: the `turns` queue, with a fixed reply.**
 
 | Queue | Job | Does |
 |---|---|---|

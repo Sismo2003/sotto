@@ -1,6 +1,6 @@
 # 0010 — Turn handling: queue modes, ambient room events, private final text, pending context
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 
 ## Context

@@ -1,0 +1,12 @@
+{
+  "name": "@sotto/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sotto/contracts": "0.0.0"
+  }
+}

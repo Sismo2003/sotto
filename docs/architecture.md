@@ -4,7 +4,8 @@ Sotto is a self-hosted assistant that sits **inside** WhatsApp chats (mostly gro
 context per chat, and acts when it is asked to — or when it detects a task it was configured to pick up.
 It does **not** answer every message.
 
-> Status: design. No runnable code yet. Decisions are recorded in [`adr/`](adr/).
+> Status: early build. The message pipeline runs end to end with a **simulated** gateway and a fixed reply;
+> WhatsApp, the admin, the agent and the plugins are still design. Decisions are recorded in [`adr/`](adr/).
 
 ## 1. Goals and non-goals
 

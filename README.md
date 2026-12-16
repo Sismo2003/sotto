@@ -9,7 +9,8 @@
 A self-hosted AI assistant that **lives inside your WhatsApp groups**. It follows the conversation, keeps a
 separate memory for every chat, and acts when you ask, instead of answering every message.
 
-> **Status: architecture phase.** Nothing runs yet. Read [`docs/architecture.md`](docs/architecture.md) and the
+> **Status: early build.** The message pipeline runs with a simulated chat and a fixed reply; no WhatsApp and no AI
+> yet. Try it: [`CONTRIBUTING.md`](CONTRIBUTING.md#run-it-locally). Read [`docs/architecture.md`](docs/architecture.md) and the
 > decisions in [`docs/adr/`](docs/adr/). Feedback on the design is the most useful contribution right now.
 
 ## What it is for

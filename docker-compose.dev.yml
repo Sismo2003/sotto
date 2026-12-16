@@ -1,0 +1,22 @@
+# Postgres and Redis for local development and tests; the apps run on the host. Start it with `npm run setup:dev`.
+# Published on loopback only, on uncommon ports so they do not clash with other services.
+name: sotto-dev
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: sotto
+      POSTGRES_USER: sotto
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run setup:dev}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U sotto -d sotto -h 127.0.0.1"], interval: 2s, retries: 30 }
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 2s, retries: 30 }
+
+volumes:
+  pgdata:

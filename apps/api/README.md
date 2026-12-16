@@ -1,6 +1,6 @@
 # api
 
-Express 5 + Prisma (TypeScript). Stateless.
+Express 5 + Prisma (TypeScript). Stateless. **Built so far: `/internal/events`, `/api/health` and the `npm run spaces` CLI.**
 
 - `POST /internal/events` — from gateways (HMAC). Validates, upserts Space/Participant, stores the Message,
   extends the Space's debounced turn job. Responds fast; no AI here.

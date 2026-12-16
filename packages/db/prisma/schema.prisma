@@ -1,15 +1,13 @@
-// DRAFT — architecture phase. Not migrated anywhere yet.
 // Rule (ADR 0006): every Space-owned model has a non-null spaceId.
 
 generator client {
-  provider        = "prisma-client-js"
+  provider        = "prisma-client"
   previewFeatures = ["postgresqlExtensions"]
   output          = "../generated"
 }
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [vector]
 }
 
@@ -149,12 +147,16 @@ model Message {
   text        String?
   quotedRef   String?
   mentionsBot Boolean     @default(false)
+  quotedFromBot Boolean   @default(false) // a reply to one of the bot's messages
+  seq         BigInt      @default(autoincrement()) // arrival order; sentAt comes from the channel's clock
+  receivedAt  DateTime    @default(now())
   assetId     String?
   asset       Asset?      @relation(fields: [assetId], references: [id])
   sentAt      DateTime
-  turnId      String? // the turn that consumed it
+  turnId      String? // the turn that consumed it; null = waiting for one
 
   @@unique([spaceId, externalRef])
+  @@index([spaceId, turnId, seq])
   @@index([spaceId, sentAt])
 }
 
@@ -194,13 +196,14 @@ model Note {
   sourceRole     SpaceRole? // their role at the time
   confirmedByRef String? // operator/owner who promoted it, if any
   supersededById String? // newer trusted note that replaces this one
-  search         Unsupported("tsvector")? // full-text half of hybrid recall; GIN index added in the migration
+  search         Unsupported("tsvector")? @default(dbgenerated("to_tsvector('simple'::regconfig, text)")) // generated column, see the init migration
   forgottenAt    DateTime?
   createdAt DateTime               @default(now())
   updatedAt DateTime               @updatedAt
 
   @@index([spaceId, kind])
   @@index([spaceId, tier, trust])
+  @@index([search], type: Gin)
 }
 
 enum NoteTier {
@@ -318,7 +321,10 @@ model Delivery {
   jobId         String?
   content       Json // text + asset ids
   sentAt        DateTime?
+  failedReason  String? // given up: expired or refused by the gateway. sentAt and failedReason null = still to send
   createdAt     DateTime @default(now())
+
+  @@index([sourceSpaceId, createdAt])
 }
 
 // ───────────────────────────── Audit (ADR 0011) ─────────────────────────────

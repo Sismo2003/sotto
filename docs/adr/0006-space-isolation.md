@@ -1,6 +1,6 @@
 # 0006 — The Space (chat) is the unit of isolation
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 
 ## Context

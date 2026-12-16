@@ -28,7 +28,9 @@ src/
 ## worker (`apps/worker`)
 
 - Colas: `turns`, `agent`, `media`, `schedule` (ADR 0004). Un archivo por processor.
-- Debounce: al llegar un mensaje se reemplaza el job retrasado `turn:<spaceId>` hasta `maxWaitSeconds`.
+- Debounce: la api reemplaza el job retrasado del Space (deduplicación de BullMQ por `spaceId`) hasta `maxWaitSeconds`. El job no
+  lleva mensajes: el worker lee los pendientes (`turnId` nulo) de la base.
 - Lock por Space (Redis, con TTL y renovación) alrededor de cada turno. Nunca dos turnos del mismo Space a la vez.
+- Las respuestas pasan por `Delivery` como outbox: se escriben en la misma transacción que cierra el turno y se envían después.
 - Jobs idempotentes y reintentables; los efectos externos (enviar a WhatsApp) llevan `commandId`.
 - Fechas: guarda UTC; muestra en `Space.timezone` (Luxon).

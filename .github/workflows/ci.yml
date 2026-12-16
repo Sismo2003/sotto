@@ -1,5 +1,4 @@
-# CI — repo checks on every push and PR. App jobs will be added as each workspace gets a package.json
-# with lint/typecheck/test scripts. No deploy here yet (see deploy/README.md).
+# CI — repo checks and code checks on every push and PR. No deploy here yet (see deploy/README.md).
 name: CI
 
 on:
@@ -31,3 +30,23 @@ jobs:
           POSTGRES_PASSWORD=ci docker compose config -q
       - name: Wiki links
         run: .claude/skills/bitacora/validar-docs.sh
+
+  code:
+    name: Code — types, lint, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Database, Redis, Prisma client and migrations
+        run: npm run setup:dev
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: The migrations match the schema
+        run: |
+          set -a; . ./.env.dev; set +a
+          cd packages/db && npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - run: npm test

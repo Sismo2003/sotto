@@ -1,0 +1,17 @@
+{
+  "name": "@sotto/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/worker.ts"
+  },
+  "dependencies": {
+    "@sotto/agent": "0.0.0",
+    "@sotto/contracts": "0.0.0",
+    "@sotto/db": "0.0.0",
+    "bullmq": "^6.7.15",
+    "ioredis": "^6.2.0",
+    "pino": "^10.4.0"
+  }
+}

@@ -1,6 +1,6 @@
 # @sotto/agent
 
-The agent runtime (ADR 0005).
+The agent runtime (ADR 0005). **Built so far: the rules-only `route()`.** The rest is design.
 
 - `ModelProvider` interface, no vendor assumed: `providers/openai-compatible.ts` (Ollama, MiniMax, vLLM, OpenRouter, ...) and `providers/anthropic.ts`.
 - `buildContext(space, turn)` — stable-first ordering for prompt caching:

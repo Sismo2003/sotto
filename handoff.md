@@ -1,46 +1,40 @@
 # Handoff
 
-**Actualizado:** 2026-12-11
+**Actualizado:** 2026-12-16
 
 ## Dónde estamos
 
-Fase 0 (arquitectura). **No hay aplicaciones ejecutables.**
+Fases 0 y 1 del plan terminadas: el recorrido completo de un mensaje funciona con un **WhatsApp simulado** y una
+respuesta fija. Aún no hay WhatsApp real, admin ni LLM. Detalle en `wiki/plan/bitacora/2026-12-16-fases-0-y-1.md`.
 
 | Pieza | Estado |
 |---|---|
-| `docs/architecture.md`, `docs/adr/0001–0013`, `docs/privacy.md` | 0001–0005 `accepted`; 0006–0013 `proposed` |
-| `wiki/referentes/` | Revisión de NanoClaw y OpenClaw |
-| `wiki/gateway/` | Referencia del wwebJs real, checklist y solución de errores (documento vivo) |
-| `packages/contracts` | Borrador de `ChannelEvent`, `SendCommand` y schema de playbook (Zod), sin compilar |
-| `packages/plugin-sdk` | Borrador de la API de plugins, sin compilar |
-| `packages/db/prisma/schema.prisma` | Borrador, sin migraciones |
-| `playbooks/` | Ejemplos `social-studio` y `trip-planner` |
-| `apps/*`, `plugins/*`, `packages/agent` | Solo README con el diseño |
-| `docker-compose.yml` | Borrador; las imágenes no existen |
-| `.github/`, skills, wiki, hooks | Listos; CI sin probar en GitHub |
-| git | `main` con 2 commits; los cambios de hoy están sin commitear |
+| `packages/contracts`, `packages/db` | Funcionando, con migración inicial y tests |
+| `apps/api` | `/internal/events`, salud y CLI `npm run spaces` (aprobar y pausar chats) |
+| `apps/worker` | Cola `turns` con espera, candado por Space, outbox y respuesta fija |
+| `apps/gateway-sim` | Simulador de terminal (`npm run sim`); lo usan los tests |
+| `packages/agent` | Solo el router por reglas |
+| `packages/plugin-sdk` | Borrador; compila |
+| `apps/gateway`, `apps/admin`, `plugins/*` | Solo README con el diseño |
+| `docker-compose.yml` | Borrador; las imágenes no existen. Para desarrollo: `docker-compose.dev.yml` |
+| CI | Con tipos, lint y tests; sin probar en GitHub |
+| git | `main` en GitHub; `docs/design-decisions-and-references` y `feat/foundations-and-simulated-echo` sin push |
+
+Arrancar: `npm ci`, `npm run setup:dev`, `npm run dev` y, en otra terminal, `npm run sim`. Requiere Node 24.
 
 ## Decisiones
 
-**Cerradas (2026-12-11):** ADR 0001–0005 aceptados (0002 = gateways enchufables y simultáneos; 0005 = sin proveedor
-de LLM fijo: `openai-compatible` para Ollama/MiniMax/etc. y `anthropic`). Nombre: se queda Sotto. El número del bot
-llegará después y se lee de `BOT_PHONE_NUMBER`.
+**Aceptados:** ADR 0001–0006 y 0010. Nombre: se queda Sotto. El número del bot se lee de `BOT_PHONE_NUMBER`.
 
-**Abiertas (del dueño):** ADR 0012 (modelo de confianza) y 0013 (salud del gateway y limitador), y decidir si el primer gateway
-es whatsapp-web.js o Baileys (ver `wiki/referentes/nanoclaw-vs-openclaw.md`). Además: ADR 0006 (aislamiento), 0007 (plugins/playbooks), 0008 (licencia) y los nuevos 0009 (memoria con
-procedencia y olvido), 0010 (turnos y cola), 0011 (roles de modelo, failover, auditoría): falta su OK. Ya están en el contrato
-y el esquema como borrador (ver `wiki/setup-inicial/bitacora/2026-12-11-ideas-openclaw.md`).
-Número del bot: confirmar que acepta el código de verificación. Nombre del repo/paquete npm (`sotto` puede estar tomado).
+**Abiertas (del dueño):** primer gateway (whatsapp-web.js o Baileys) y ADR 0012 y 0013, antes de la fase 2; ADR 0007, 0009
+y 0011, antes de la fase 4; ADR 0008 (licencia). La tabla con recomendaciones está en `wiki/plan/README.md`.
 
 ## Siguiente paso
 
-1. Revisar arquitectura y ADR con el dueño.
-2. Hito 1 — "eco con memoria": gateway (desde el wwebjs actual del dueño) → api → Postgres → worker con router
-   por mención → respuesta simple. Admin mínimo: login, pairing por QR, lista de Spaces, asignar playbook.
-3. Hito 2 — `packages/agent` + plugin `core` (memoria, resumen, reply/deliver).
-4. Hito 3 — `trip-planner` (útil pronto, menos riesgo). Hito 4 — `social-studio` (sharp, ffmpeg).
+Fase 2 — WhatsApp real (`wiki/plan/README.md`). Antes de usar chats reales hay que atender los mensajes borrados.
 
 ## Pendientes del dueño
 
-- Crear el repositorio en GitHub y autorizar el primer commit/push.
+- Autorizar el push de las dos ramas.
+- Confirmar que el número recibe el código de verificación de WhatsApp.
 - Entregar el número del bot (con su cuenta de WhatsApp) para vincularlo. El `wwebJs` del servidor del dueño ya se leyó; ver `wiki/gateway/`.

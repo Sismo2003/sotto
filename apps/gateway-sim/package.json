@@ -1,0 +1,12 @@
+{
+  "name": "@sotto/gateway-sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/gateway.ts"
+  },
+  "dependencies": {
+    "@sotto/contracts": "0.0.0"
+  }
+}

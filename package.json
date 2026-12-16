@@ -13,9 +13,28 @@
     "plugins/*"
   ],
   "scripts": {
+    "setup:dev": "scripts/dev-setup.sh",
+    "dev": "scripts/dev.sh",
+    "api": "tsx --env-file=.env.dev apps/api/src/server.ts",
+    "worker": "tsx --env-file=.env.dev apps/worker/src/server.ts",
+    "sim": "tsx --env-file=.env.dev apps/gateway-sim/src/cli.ts",
+    "spaces": "tsx --env-file=.env.dev apps/api/src/cli/spaces.ts",
+    "db:generate": "npm run -w @sotto/db generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome lint --error-on-warnings .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
     "check:secrets": ".claude/skills/git-workflow/check-secrets.sh --all",
     "check:wiki": ".claude/skills/bitacora/validar-docs.sh",
     "hooks": "scripts/install-hooks.sh",
     "rename": "scripts/rename-project.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
